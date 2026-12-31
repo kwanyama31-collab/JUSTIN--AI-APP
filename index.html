@@ -1,14 +1,16 @@
+
 <!DOCTYPE html>
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JUSTIN AI</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='red'/><text x='50' y='68' font-size='60' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'>J</text></svg>">
 <style>
 body{margin:0;background:#000;color:#fff;font-family:Arial}
 h1{background:red;text-align:center;padding:12px;margin:0}
 .bar{display:flex;gap:6px;padding:7px}
 .bar button{flex:1;background:red;color:#fff;border:0;padding:10px 2px;border-radius:25px;font-weight:bold;font-size:12px}
-#chat{height:52vh;overflow:auto;padding:12px}
+#chat{height:50vh;overflow:auto;padding:12px}
 .msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
 .me{background:red;margin-left:auto}
 .ai{background:#222}
@@ -29,7 +31,7 @@ input[type=text]{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16p
 <div class="bar">
 <button onclick="document.getElementById('doc').click()">📄 File</button>
 <button onclick="downloadChat()">⬇️ Save Chat</button>
-<button onclick="shareApp()">📤 Share</button>
+<button onclick="shareApp()">📤 Share Link</button>
 <button onclick="help()">❓ Help</button>
 </div>
 <div id="chat"></div>
@@ -68,11 +70,11 @@ function toggleVoice(){
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;});
 function installApp(){
  if(installPrompt)installPrompt.prompt();
- else alert('Boss: tap Chrome menu ⋮ then Add to Home screen');
+ else alert('Tap Chrome menu ⋮ then Add to Home screen');
 }
 function clearChat(){memory=[];save();chat.innerHTML='';add('Memory cleared boss. Ready again.','ai');}
 function help(){
- add('Boss try:\ndraw a lion\nsearch Uganda\nweather\ntranslate hello to Luganda\ncalculate 25*4\ntime\nOr tap camera, mic, gallery, file.','ai');
+ add('Try:\nBugatti Chiron image\ndraw a lion\nsearch Uganda\nweather\ntranslate hello to Luganda\ncalculate 25*4\ntime\nTap camera, mic, gallery, file, share link.','ai');
 }
 async function weather(){
  var wait=add('Checking Kampala weather... 🌦️','ai',false);
@@ -81,7 +83,7 @@ async function weather(){
   var d=await r.json();
   var ans='Kampala now: '+d.current_weather.temperature+'°C, wind '+d.current_weather.windspeed+' km/h 🌦️';
   wait.innerText=ans;memory.push({t:ans,w:'ai'});save();speak(ans);
- }catch(e){wait.innerText='Weather failed boss. Internet problem.';}
+ }catch(e){wait.innerText='Weather failed. Check internet boss.';}
 }
 function downloadChat(){
  var text='';
@@ -91,16 +93,26 @@ function downloadChat(){
  a.download='JUSTIN-AI-chat.txt';a.click();
 }
 function shareApp(){
- if(navigator.share)navigator.share({title:'JUSTIN AI',url:location.href});
- else alert('Copy this link boss: '+location.href);
+ var msg='🔴 Try JUSTIN AI, made by Boss Justin 👑\nChat, voice, camera eyes, draw pictures:\n'+location.href;
+ if(navigator.share)navigator.share({title:'JUSTIN AI',text:msg,url:location.href});
+ else window.open('https://wa.me/?text='+encodeURIComponent(msg));
 }
 function mic(){
  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){alert('Mic not supported. Use Chrome.');return;}
  var r=new R();r.lang='en-US';
  r.onresult=function(e){inp.value=e.results[0][0].transcript;send();};
- r.onerror=function(){add('Mic problem boss. Allow microphone.','ai',false);};
+ r.onerror=function(){add('Mic problem. Allow microphone boss.','ai',false);};
  r.start();add('Listening boss... speak now 🎤','ai',false);
+}
+async function aiReply(messages){
+ var res=await fetch('https://text.pollinations.ai/openai',{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({model:'openai-fast',messages:messages})
+ });
+ if(!res.ok)throw new Error('bad');
+ var data=await res.json();
+ return data.choices[0].message.content;
 }
 function showPhoto(file){
  if(!file)return;
@@ -119,14 +131,14 @@ function showPhoto(file){
    var res=await fetch('https://text.pollinations.ai/openai',{
     method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({model:'openai',messages:[{role:'user',content:[
-     {type:'text',text:'You are JUSTIN AI. Boss Justin sent this photo. Describe what you see, colors and objects, short and friendly.'},
+     {type:'text',text:'You are JUSTIN AI. Describe this photo short and friendly. Colors and objects.'},
      {type:'image_url',image_url:{url:small}}
     ]}]})
    });
    var data=await res.json();
    var ans=data.choices[0].message.content;
    wait.innerText=ans;memory.push({t:'[Photo] '+ans,w:'ai'});save();speak(ans);
-  }catch(e){wait.innerText='Boss, my eyes failed. Service busy, try photo again.';}
+  }catch(e){wait.innerText='My eyes failed boss. Try photo again.';}
  };
  pic.src=url;
 }
@@ -135,21 +147,36 @@ document.getElementById('gal').onchange=function(e){showPhoto(e.target.files[0])
 document.getElementById('doc').onchange=function(e){
  var file=e.target.files[0];if(!file)return;
  var reader=new FileReader();
- reader.onload=function(){
-  fileText=reader.result;
-  add('File received boss 📄 '+file.name+'\nAsk me: summarize file','ai');
- };
+ reader.onload=function(){fileText=reader.result;add('File received 📄 '+file.name+'\nAsk: summarize file','ai');};
  reader.readAsText(file);
 };
 async function askAI(text,wait){
+ if(!navigator.onLine){wait.innerText='No internet boss 📵 Turn data/WiFi ON.';return;}
  try{
-  var history='';
-  for(var i=0;i<memory.length;i++)history+=memory[i].w+': '+memory[i].t+'\n';
-  var prompt='You are JUSTIN AI, friendly assistant for Boss Justin in Uganda. Reply short and helpful.\n'+history+'\nFile: '+fileText.slice(0,3000)+'\nUser: '+text;
-  var res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt));
-  var ans=await res.text();
+  var messages=[{role:'system',content:'You are JUSTIN AI, friendly assistant made by Boss Justin in Uganda. Reply short, helpful, fun. File content: '+fileText.slice(0,2500)}];
+  var start=Math.max(0,memory.length-8);
+  for(var i=start;i<memory.length;i++){
+   messages.push({role:memory[i].w=='me'?'user':'assistant',content:memory[i].t});
+  }
+  messages.push({role:'user',content:text});
+  var ans=await aiReply(messages);
   wait.innerText=ans;memory.push({t:ans,w:'ai'});save();speak(ans);
- }catch(e){wait.innerText='Boss, internet problem. Try again.';}
+ }catch(e){
+  try{
+   var r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(text+' Answer short. You are JUSTIN AI.'));
+   var ans2=await r.text();
+   if(!r.ok||ans2.indexOf('404')>=0)throw new Error('bad');
+   wait.innerText=ans2;memory.push({t:ans2,w:'ai'});save();speak(ans2);
+  }catch(e2){wait.innerText='Brain busy boss 🧠 Wait 10 seconds, send again.';}
+ }
+}
+function drawPic(text){
+ var clean=text.replace(/draw|image|picture|photo|generate|create/gi,'').trim()||text;
+ var d=add('Drawing '+clean+'... 🎨 Wait boss','ai',false);
+ var img=document.createElement('img');
+ img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(clean+', high quality')+'?width=1024&height=1024&seed='+Math.floor(Math.random()*99999);
+ img.onload=function(){d.innerHTML='';d.appendChild(img);chat.scrollTop=chat.scrollHeight;speak('Here boss, your '+clean);};
+ img.onerror=function(){d.innerText='Drawing busy boss. Send again.';};
 }
 async function send(){
  var text=inp.value.trim();if(!text)return;
@@ -157,51 +184,39 @@ async function send(){
  var low=text.toLowerCase();
  if(low=='weather'){weather();return;}
  if(low=='time'||low=='date'){
-  var ans='Boss, now is '+new Date().toLocaleString();
-  add(ans,'ai');speak(ans);return;
+  var ans='Boss, now is '+new Date().toLocaleString();add(ans,'ai');speak(ans);return;
  }
  if(low.indexOf('calculate')==0){
   var expr=text.slice(9).trim();
   try{
    if(!/^[0-9+\-*/(). ]+$/.test(expr))throw 1;
-   var ans2=expr+' = '+eval(expr);
-   add(ans2,'ai');speak(ans2);
-  }catch(e){add('Calculator example boss: calculate 25*4','ai');}
+   var ans2=expr+' = '+eval(expr);add(ans2,'ai');speak(ans2);
+  }catch(e){add('Example: calculate 25*4','ai');}
   return;
  }
- if(low.indexOf('draw')==0){
-  var d=add('Drawing boss... 🎨','ai',false);
-  var img=document.createElement('img');
-  img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(text)+'?seed='+Math.floor(Math.random()*99999);
-  img.onload=function(){d.innerHTML='';d.appendChild(img);chat.scrollTop=chat.scrollHeight;speak('Here is your picture boss');};
-  img.onerror=function(){d.innerText='Image service busy boss. Try draw again.';};
-  return;
+ if(low.indexOf('draw')>=0||low.indexOf('image')>=0||low.indexOf('picture')>=0||low.indexOf('generate')>=0){
+  drawPic(text);return;
  }
  if(low.indexOf('search ')==0){
   var q=text.slice(7);
-  var wait=add('Searching internet... 🔍','ai',false);
+  var wait=add('Searching... 🔍','ai',false);
   try{
    var r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q.replace(/ /g,'_')));
    var data=await r.json();
-   var ans3=data.extract||'Not found boss. Ask me normally.';
-   wait.innerText=ans3;memory.push({t:ans3,w:'ai'});save();speak(ans3);
+   if(!data.extract)throw 1;
+   wait.innerText=data.extract;memory.push({t:data.extract,w:'ai'});save();speak(data.extract);
   }catch(e){askAI(text,wait);}
   return;
  }
- if(low.indexOf('translate ')==0){
-  var wait2=add('Translating... 🌍','ai',false);
-  askAI(text+'. Give translation only, simple.',wait2);
-  return;
- }
- var wait3=add('Justin is thinking...','ai',false);
+ var wait3=add('Justin is thinking... 🧠','ai',false);
  askAI(text,wait3);
 }
 inp.addEventListener('keydown',function(e){if(e.key=='Enter')send();});
 if(memory.length){
  for(var i=0;i<memory.length;i++)add(memory[i].t,memory[i].w,false);
- add('Welcome back Boss Justin 👑 I remembered our chat. Tap Help for my powers.','ai',false);
+ add('Welcome back Boss Justin 👑 Fixed version. Try: Bugatti Chiron image','ai',false);
 }else{
- add('Hello Boss Justin 👑 I am JUSTIN AI, now like Meta AI. Tap Help to see my powers.','ai');
+ add('Hello Boss Justin 👑 I am JUSTIN AI. Try: Bugatti Chiron image','ai');
 }
 </script>
 </body>

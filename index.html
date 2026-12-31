@@ -5,16 +5,16 @@
 <title>JUSTIN AI</title>
 <style>
 body{margin:0;background:#000;color:#fff;font-family:Arial}
-h1{background:red;text-align:center;padding:13px;margin:0}
-.bar{display:flex;gap:6px;padding:8px;flex-wrap:wrap}
-.bar button{flex:1;background:red;color:#fff;border:0;padding:11px 4px;border-radius:25px;font-weight:bold;font-size:13px}
-#chat{height:58vh;overflow:auto;padding:12px}
-.msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4;word-wrap:break-word}
+h1{background:red;text-align:center;padding:12px;margin:0}
+.bar{display:flex;gap:6px;padding:7px}
+.bar button{flex:1;background:red;color:#fff;border:0;padding:10px 2px;border-radius:25px;font-weight:bold;font-size:12px}
+#chat{height:52vh;overflow:auto;padding:12px}
+.msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
 .me{background:red;margin-left:auto}
 .ai{background:#222}
 img{max-width:100%;border-radius:12px}
 .bottom{display:flex;gap:5px;padding:8px;position:fixed;bottom:0;left:0;right:0;background:#000}
-.bottom button{background:red;color:#fff;border:0;width:47px;height:52px;border-radius:50%;font-size:18px;flex-shrink:0}
+.bottom button{background:red;color:#fff;border:0;width:46px;height:52px;border-radius:50%;font-size:17px;flex-shrink:0}
 input[type=text]{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16px;min-width:0}
 </style>
 </head>
@@ -24,10 +24,18 @@ input[type=text]{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16p
 <button onclick="toggleVoice()" id="vbtn">🔊 Voice ON</button>
 <button onclick="installApp()">📱 Install</button>
 <button onclick="clearChat()">🗑️ Clear</button>
+<button onclick="weather()">🌦️ Weather</button>
+</div>
+<div class="bar">
+<button onclick="document.getElementById('doc').click()">📄 File</button>
+<button onclick="downloadChat()">⬇️ Save Chat</button>
+<button onclick="shareApp()">📤 Share</button>
+<button onclick="help()">❓ Help</button>
 </div>
 <div id="chat"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="gal" accept="image/*" style="display:none">
+<input type="file" id="doc" accept=".txt,.md,.csv,.json" style="display:none">
 <div class="bottom">
 <button onclick="mic()">🎤</button>
 <button onclick="document.getElementById('cam').click()">📷</button>
@@ -36,88 +44,132 @@ input[type=text]{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16p
 <button onclick="send()">➤</button>
 </div>
 <script>
-var voice=true;
-var installPrompt=null;
-var chat=document.getElementById('chat');
-var inp=document.getElementById('inp');
+var voice=true,installPrompt=null,fileText='';
+var chat=document.getElementById('chat'),inp=document.getElementById('inp');
 var memory=[];
 try{memory=JSON.parse(localStorage.getItem('justinMemory')||'[]');}catch(e){memory=[];}
-function save(){
- try{localStorage.setItem('justinMemory',JSON.stringify(memory.slice(-30)));}catch(e){}
-}
+function save(){try{localStorage.setItem('justinMemory',JSON.stringify(memory.slice(-30)));}catch(e){}}
 function add(text,who,remember){
- var d=document.createElement('div');
- d.className='msg '+who;
- d.innerText=text;
- chat.appendChild(d);
- chat.scrollTop=chat.scrollHeight;
- if(remember!==false && text){
-  memory.push({t:text,w:who});
-  save();
- }
+ var d=document.createElement('div');d.className='msg '+who;d.innerText=text;
+ chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+ if(remember!==false&&text){memory.push({t:text,w:who});save();}
  return d;
 }
 function speak(text){
  if(!voice)return;
- var clean=text.replace(/[*#]/g,'');
- var u=new SpeechSynthesisUtterance(clean);
- u.lang='en-US';
- speechSynthesis.cancel();
- speechSynthesis.speak(u);
+ var u=new SpeechSynthesisUtterance(text.replace(/[*#]/g,''));
+ u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u);
 }
 function toggleVoice(){
  voice=!voice;
  document.getElementById('vbtn').innerText=voice?'🔊 Voice ON':'🔇 Voice OFF';
  if(!voice)speechSynthesis.cancel();
 }
-window.addEventListener('beforeinstallprompt',function(e){
- e.preventDefault();
- installPrompt=e;
-});
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;});
 function installApp(){
- if(installPrompt){
-  installPrompt.prompt();
- }else{
-  alert('Boss: tap Chrome menu ⋮ then Add to Home screen');
- }
+ if(installPrompt)installPrompt.prompt();
+ else alert('Boss: tap Chrome menu ⋮ then Add to Home screen');
 }
-function clearChat(){
- memory=[];
- save();
- chat.innerHTML='';
- add('Memory cleared boss. I am Justin, ready again.','ai');
+function clearChat(){memory=[];save();chat.innerHTML='';add('Memory cleared boss. Ready again.','ai');}
+function help(){
+ add('Boss try:\ndraw a lion\nsearch Uganda\nweather\ntranslate hello to Luganda\ncalculate 25*4\ntime\nOr tap camera, mic, gallery, file.','ai');
+}
+async function weather(){
+ var wait=add('Checking Kampala weather... 🌦️','ai',false);
+ try{
+  var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=0.3476&longitude=32.5825&current_weather=true');
+  var d=await r.json();
+  var ans='Kampala now: '+d.current_weather.temperature+'°C, wind '+d.current_weather.windspeed+' km/h 🌦️';
+  wait.innerText=ans;memory.push({t:ans,w:'ai'});save();speak(ans);
+ }catch(e){wait.innerText='Weather failed boss. Internet problem.';}
+}
+function downloadChat(){
+ var text='';
+ for(var i=0;i<memory.length;i++)text+=memory[i].w+': '+memory[i].t+'\n\n';
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
+ a.download='JUSTIN-AI-chat.txt';a.click();
+}
+function shareApp(){
+ if(navigator.share)navigator.share({title:'JUSTIN AI',url:location.href});
+ else alert('Copy this link boss: '+location.href);
 }
 function mic(){
  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!R){alert('Mic not supported. Use Chrome.');return;}
- var r=new R();
- r.lang='en-US';
- r.onresult=function(e){
-  inp.value=e.results[0][0].transcript;
-  send();
- };
- r.onerror=function(){add('Mic problem boss. Allow microphone permission.','ai',false);};
- r.start();
- add('Listening boss... speak now 🎤','ai',false);
+ var r=new R();r.lang='en-US';
+ r.onresult=function(e){inp.value=e.results[0][0].transcript;send();};
+ r.onerror=function(){add('Mic problem boss. Allow microphone.','ai',false);};
+ r.start();add('Listening boss... speak now 🎤','ai',false);
 }
 function showPhoto(file){
  if(!file)return;
+ var url=URL.createObjectURL(file);
  var d=add('','me',false);
- var img=document.createElement('img');
- img.src=URL.createObjectURL(file);
- d.appendChild(img);
- var reply='Nice photo boss 📷 I received it. Tell me what you want me to do with it.';
- add(reply,'ai');
- speak(reply);
+ var img=document.createElement('img');img.src=url;d.appendChild(img);
+ var wait=add('Justin is looking... 👀','ai',false);
+ var pic=new Image();
+ pic.onload=async function(){
+  try{
+   var canvas=document.createElement('canvas');
+   var scale=Math.min(1,800/pic.width);
+   canvas.width=pic.width*scale;canvas.height=pic.height*scale;
+   canvas.getContext('2d').drawImage(pic,0,0,canvas.width,canvas.height);
+   var small=canvas.toDataURL('image/jpeg',0.7);
+   var res=await fetch('https://text.pollinations.ai/openai',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'openai',messages:[{role:'user',content:[
+     {type:'text',text:'You are JUSTIN AI. Boss Justin sent this photo. Describe what you see, colors and objects, short and friendly.'},
+     {type:'image_url',image_url:{url:small}}
+    ]}]})
+   });
+   var data=await res.json();
+   var ans=data.choices[0].message.content;
+   wait.innerText=ans;memory.push({t:'[Photo] '+ans,w:'ai'});save();speak(ans);
+  }catch(e){wait.innerText='Boss, my eyes failed. Service busy, try photo again.';}
+ };
+ pic.src=url;
 }
 document.getElementById('cam').onchange=function(e){showPhoto(e.target.files[0]);};
 document.getElementById('gal').onchange=function(e){showPhoto(e.target.files[0]);};
+document.getElementById('doc').onchange=function(e){
+ var file=e.target.files[0];if(!file)return;
+ var reader=new FileReader();
+ reader.onload=function(){
+  fileText=reader.result;
+  add('File received boss 📄 '+file.name+'\nAsk me: summarize file','ai');
+ };
+ reader.readAsText(file);
+};
+async function askAI(text,wait){
+ try{
+  var history='';
+  for(var i=0;i<memory.length;i++)history+=memory[i].w+': '+memory[i].t+'\n';
+  var prompt='You are JUSTIN AI, friendly assistant for Boss Justin in Uganda. Reply short and helpful.\n'+history+'\nFile: '+fileText.slice(0,3000)+'\nUser: '+text;
+  var res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt));
+  var ans=await res.text();
+  wait.innerText=ans;memory.push({t:ans,w:'ai'});save();speak(ans);
+ }catch(e){wait.innerText='Boss, internet problem. Try again.';}
+}
 async function send(){
- var text=inp.value.trim();
- if(!text)return;
- inp.value='';
- add(text,'me');
- if(text.toLowerCase().indexOf('draw')==0){
+ var text=inp.value.trim();if(!text)return;
+ inp.value='';add(text,'me');
+ var low=text.toLowerCase();
+ if(low=='weather'){weather();return;}
+ if(low=='time'||low=='date'){
+  var ans='Boss, now is '+new Date().toLocaleString();
+  add(ans,'ai');speak(ans);return;
+ }
+ if(low.indexOf('calculate')==0){
+  var expr=text.slice(9).trim();
+  try{
+   if(!/^[0-9+\-*/(). ]+$/.test(expr))throw 1;
+   var ans2=expr+' = '+eval(expr);
+   add(ans2,'ai');speak(ans2);
+  }catch(e){add('Calculator example boss: calculate 25*4','ai');}
+  return;
+ }
+ if(low.indexOf('draw')==0){
   var d=add('Drawing boss... 🎨','ai',false);
   var img=document.createElement('img');
   img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(text)+'?seed='+Math.floor(Math.random()*99999);
@@ -125,33 +177,31 @@ async function send(){
   img.onerror=function(){d.innerText='Image service busy boss. Try draw again.';};
   return;
  }
- var wait=add('Justin is thinking...','ai',false);
- try{
-  var history='';
-  for(var i=0;i<memory.length;i++){
-   history+=memory[i].w+': '+memory[i].t+'\n';
-  }
-  var prompt='You are JUSTIN AI, friendly assistant for Boss Justin in Uganda. Remember the chat. Reply short and helpful.\n'+history+'\nUser: '+text;
-  var res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt));
-  var ans=await res.text();
-  wait.innerText=ans;
-  memory.push({t:ans,w:'ai'});
-  save();
-  speak(ans);
- }catch(e){
-  wait.innerText='Boss, internet problem. Try again.';
+ if(low.indexOf('search ')==0){
+  var q=text.slice(7);
+  var wait=add('Searching internet... 🔍','ai',false);
+  try{
+   var r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q.replace(/ /g,'_')));
+   var data=await r.json();
+   var ans3=data.extract||'Not found boss. Ask me normally.';
+   wait.innerText=ans3;memory.push({t:ans3,w:'ai'});save();speak(ans3);
+  }catch(e){askAI(text,wait);}
+  return;
  }
+ if(low.indexOf('translate ')==0){
+  var wait2=add('Translating... 🌍','ai',false);
+  askAI(text+'. Give translation only, simple.',wait2);
+  return;
+ }
+ var wait3=add('Justin is thinking...','ai',false);
+ askAI(text,wait3);
 }
-inp.addEventListener('keydown',function(e){
- if(e.key=='Enter')send();
-});
+inp.addEventListener('keydown',function(e){if(e.key=='Enter')send();});
 if(memory.length){
- for(var i=0;i<memory.length;i++){
-  add(memory[i].t,memory[i].w,false);
- }
- add('Welcome back Boss Justin 👑 I remembered our chat.','ai',false);
+ for(var i=0;i<memory.length;i++)add(memory[i].t,memory[i].w,false);
+ add('Welcome back Boss Justin 👑 I remembered our chat. Tap Help for my powers.','ai',false);
 }else{
- add('Hello Boss Justin 👑 I am JUSTIN AI. Type, mic, camera, gallery, or say draw a lion.','ai');
+ add('Hello Boss Justin 👑 I am JUSTIN AI, now like Meta AI. Tap Help to see my powers.','ai');
 }
 </script>
 </body>

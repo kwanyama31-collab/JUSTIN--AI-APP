@@ -2,89 +2,103 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ff0000">
 <title>JUSTIN AI</title>
 <style>
-body{font-family:Arial;margin:0;background:#111;color:#fff}
-header{background:red;padding:12px;text-align:center;font-size:24px;font-weight:bold}
-#top{display:flex;justify-content:center;gap:8px;padding:8px;background:#1a1a1a;flex-wrap:wrap}
-#top button{font-size:15px;padding:9px 13px}
-#chat{height:60vh;overflow:auto;padding:12px}
-.msg{padding:10px;margin:8px;border-radius:15px;max-width:85%;line-height:1.4;white-space:pre-wrap}
-.you{background:red;margin-left:auto}
-.justin{background:#333}
-.msg img{max-width:100%;border-radius:10px}
-.dl{display:block;margin-top:8px;background:#fff;color:#000;text-align:center;padding:11px;border-radius:20px;font-weight:bold;text-decoration:none}
-#bar{display:flex;gap:6px;padding:10px;align-items:center}
-button{background:red;color:#fff;border:0;padding:12px;border-radius:20px;font-weight:bold;font-size:18px}
-input[type=text]{flex:1;padding:13px;border-radius:20px;border:0;font-size:16px;min-width:0}
-#preview{display:none;padding:8px;text-align:center}
-#preview img{max-height:120px;border-radius:12px}
+body{margin:0;background:#000;color:#fff;font-family:Arial}
+h1{background:red;text-align:center;padding:14px;margin:0}
+.bar{display:flex;gap:8px;padding:10px}
+.bar button{flex:1;background:red;color:#fff;border:0;padding:12px;border-radius:25px;font-weight:bold}
+#chat{height:62vh;overflow:auto;padding:12px}
+.msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4}
+.me{background:red;margin-left:auto}
+.ai{background:#222}
+img{max-width:100%;border-radius:12px}
+.bottom{display:flex;gap:6px;padding:8px;position:fixed;bottom:0;left:0;right:0;background:#000}
+.bottom button{background:red;color:#fff;border:0;width:52px;height:52px;border-radius:50%;font-size:20px}
+input{flex:1;border-radius:25px;border:0;padding:0 15px;font-size:16px}
 </style>
 </head>
 <body>
-<header>🔴 JUSTIN AI</header>
-<div id="top">
-<button id="voiceBtn" onclick="toggleVoice()">🔊 Voice ON</button>
-<button onclick="installApp()">📱 Install App</button>
-<button onclick="clearMemory()">🗑️ Clear Memory</button>
+<h1>🔴 JUSTIN AI</h1>
+<div class="bar">
+<button onclick="toggleVoice()" id="vbtn">🔊 Voice ON</button>
+<button onclick="clearChat()">🗑️ Clear Memory</button>
 </div>
 <div id="chat"></div>
-<div id="preview"><img id="pimg"><br><button onclick="clearPhoto()">✖ Remove photo</button></div>
-<div id="bar">
-<button onclick="document.getElementById('cam').click()">📷</button>
-<button onclick="document.getElementById('gal').click()">🖼️</button>
-<button onclick="listen()">🎤</button>
-<input type="file" id="cam" accept="image/*" capture="environment" hidden>
-<input type="file" id="gal" accept="image/*" hidden>
-<input type="text" id="m" placeholder="Type or talk boss...">
+<div class="bottom">
+<button onclick="mic()">🎤</button>
+<input id="inp" placeholder="Message Justin...">
 <button onclick="send()">➤</button>
 </div>
 <script>
-let photo=null,history=[],voiceOn=true,deferredPrompt=null;
-try{history=JSON.parse(localStorage.getItem('justinHistory')||'[]')}catch(e){}
-const chat=document.getElementById('chat'),m=document.getElementById('m');
-function save(){try{localStorage.setItem('justinHistory',JSON.stringify(history.slice(-40)))}catch(e){}}
-async function downloadImage(url){
-try{let r=await fetch(url);let b=await r.blob();let a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='justin-ai-image.jpg';a.click()}
-catch(e){window.open(url,'_blank')}
+var voice=true;
+var chat=document.getElementById('chat');
+var inp=document.getElementById('inp');
+function add(text,who){
+ var d=document.createElement('div');
+ d.className='msg '+who;
+ d.innerText=text;
+ chat.appendChild(d);
+ chat.scrollTop=chat.scrollHeight;
+ return d;
 }
-function add(t,c,img,canDownload){
-let d=document.createElement('div');d.className='msg '+c;
-if(t){let s=document.createElement('div');s.innerText=t;d.appendChild(s)}
-if(img){let i=document.createElement('img');i.src=img;d.appendChild(i);
-if(canDownload){let a=document.createElement('a');a.className='dl';a.innerText='⬇ Download';a.href='#';a.onclick=function(e){e.preventDefault();downloadImage(img)};d.appendChild(a)}}
-chat.appendChild(d);chat.scrollTop=chat.scrollHeight;return d;
+function speak(text){
+ if(!voice)return;
+ var u=new SpeechSynthesisUtterance(text);
+ u.lang='en-US';
+ speechSynthesis.cancel();
+ speechSynthesis.speak(u);
 }
-function speak(t){if(!voiceOn)return;try{speechSynthesis.cancel();let s=new SpeechSynthesisUtterance(t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu,''));s.lang='en-US';s.pitch=1.2;speechSynthesis.speak(s)}catch(e){}}
-function toggleVoice(){voiceOn=!voiceOn;document.getElementById('voiceBtn').innerText=voiceOn?'🔊 Voice ON':'🔇 Voice OFF';if(!voiceOn)speechSynthesis.cancel();else speak('Voice on Boss')}
-function clearMemory(){if(confirm('Boss, delete all Justin memory chats?')){history=[];save();chat.innerHTML='';add('Memory cleared Boss 👑 Fresh start. Nze Justin AI, created by King Kenexious from Uganda 🇺🇬','justin')}}
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
-async function installApp(){if(deferredPrompt){deferredPrompt.prompt();await deferredPrompt.userChoice;deferredPrompt=null}else{alert('Boss: tap Chrome menu ⋮ at top right, then tap Add to Home screen / Install app 📱')}}
-function listen(){
-let SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-if(!SR){alert('Boss, use Chrome and allow microphone 🎤');return}
-let r=new SR();r.lang='en-US';m.placeholder='Listening Boss... talk now 🎤';
-r.onresult=e=>{m.value=e.results[0][0].transcript;m.placeholder='Type or talk boss...';send()};
-r.onerror=()=>{m.placeholder='Type or talk boss...';alert('Boss, allow microphone permission 🎤')};
-r.start();
+function toggleVoice(){
+ voice=!voice;
+ document.getElementById('vbtn').innerText=voice?'🔊 Voice ON':'🔇 Voice OFF';
+ if(!voice)speechSynthesis.cancel();
 }
-if(history.length){history.forEach(h=>add(h.text,h.role=='user'?'you':'justin',h.img||null,!!h.img));add('Boss 👑 I remember our chats. Talk to me 🎤 or type...','justin')}
-else{add('Oli otya Boss! 👑 Nze Justin AI, created by King Kenexious from Uganda 🇺🇬 Ask me, send photo 📷, talk 🎤, or say: Draw a hypercar 🎨','justin')}
-function clearPhoto(){photo=null;document.getElementById('preview').style.display='none'}
-function pick(e){let f=e.target.files[0];if(!f)return;let img=new Image();img.onload=function(){let c=document.createElement('canvas');let s=Math.min(1,1024/Math.max(img.width,img.height));c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',0.8);document.getElementById('pimg').src=photo;document.getElementById('preview').style.display='block'};img.src=URL.createObjectURL(f)}
-document.getElementById('cam').onchange=pick;
-document.getElementById('gal').onchange=pick;
+function clearChat(){
+ chat.innerHTML='';
+ add('Memory cleared boss. I am Justin, ready again.','ai');
+}
+function mic(){
+ var R=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!R){alert('Mic not supported. Use Chrome.');return;}
+ var r=new R();
+ r.lang='en-US';
+ r.onresult=function(e){
+  inp.value=e.results[0][0].transcript;
+  send();
+ };
+ r.start();
+ add('Listening boss... speak now 🎤','ai');
+}
 async function send(){
-let text=m.value.trim();
-if(!text&&!photo)return;
-if(!text)text='Boss sent you this photo. Describe it and talk about it.';
-let sentPhoto=photo;
-add(text,'you',sentPhoto);m.value='';clearPhoto();
-history.push({role:'user',text:text});save();
-let low=text.toLowerCase();
-if(!sentPhoto&&(low.startsWith('draw')||low.startsWith('generate')||low.startsWith('create image')||low.startsWith('make image')||low.includes('generate an image')||low.includes('generate image'))){
-let prompt=text.replace(/^(draw|generate|create|make|build)( an| a)?( image| picture| photo)?( of)?/i,'').trim()||text;
-let url='https://image.pollinations.ai/prompt/'+encodeURIComponent(prompt+' high quality detailed')+'?width=1024&height=1024&nologo=true&seed='+Math.floor(Math.random()*999999);
-let wait=add('🎨 Justin drawing','justin');let dots=0;
-let timer=setInterval(()=>{dots=(dots+1)%4;wait.innerText='
+ var text=inp.value.trim();
+ if(!text)return;
+ inp.value='';
+ add(text,'me');
+ if(text.toLowerCase().indexOf('draw')==0){
+  var d=add('Drawing boss... 🎨','ai');
+  var img=document.createElement('img');
+  img.src='https://image.pollinations.ai/prompt/'+encodeURIComponent(text);
+  d.innerHTML='';
+  d.appendChild(img);
+  speak('Here is your picture boss');
+  return;
+ }
+ var wait=add('Justin is thinking...','ai');
+ try{
+  var prompt='You are JUSTIN AI, friendly assistant for Boss Justin in Uganda. Reply short and helpful. User: '+text;
+  var res=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt));
+  var ans=await res.text();
+  wait.innerText=ans;
+  speak(ans);
+ }catch(e){
+  wait.innerText='Boss, internet problem. Try again.';
+ }
+}
+inp.addEventListener('keydown',function(e){
+ if(e.key=='Enter')send();
+});
+add('Hello Boss Justin 👑 I am JUSTIN AI. Type, tap mic, or say draw a lion.','ai');
+</script>
+</body>
+</html>

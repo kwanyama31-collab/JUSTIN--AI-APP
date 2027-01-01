@@ -9,34 +9,46 @@ body{margin:0;background:#000;color:#fff;font-family:Arial}
 h1{background:red;text-align:center;padding:12px;margin:0}
 .bar{display:flex;gap:6px;padding:7px}
 .bar button{flex:1;background:red;color:#fff;border:0;padding:10px 2px;border-radius:25px;font-weight:bold;font-size:12px}
-#chat{height:55vh;overflow:auto;padding:12px}
+#chat{height:46vh;overflow:auto;padding:12px}
 .msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
 .me{background:red;margin-left:auto}
 .ai{background:#222}
 img{max-width:100%;border-radius:12px}
 .bottom{display:flex;gap:5px;padding:8px;position:fixed;bottom:0;left:0;right:0;background:#000}
-.bottom button{background:red;color:#fff;border:0;width:46px;height:52px;border-radius:50%;font-size:17px}
-input{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16px;min-width:0}
+.bottom button{background:red;color:#fff;border:0;width:46px;height:52px;border-radius:50%;font-size:17px;flex-shrink:0}
+input[type=text]{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16px;min-width:0}
 </style>
 </head>
 <body>
 <h1>JUSTIN AI</h1>
 <div class="bar">
 <button onclick="toggleVoice()" id="vbtn">Voice ON</button>
+<button onclick="installApp()">Install</button>
 <button onclick="clearChat()">Clear</button>
 <button onclick="weather()">Weather</button>
-<button onclick="shareApp()">Share</button>
+</div>
+<div class="bar">
+<button onclick="document.getElementById('doc').click()">File</button>
+<button onclick="downloadChat()">Save Chat</button>
+<button onclick="shareApp()">Share Link</button>
+<button onclick="help()">Help</button>
+</div>
+<div class="bar">
+<button onclick="changeBrain()" id="brainbtn">Brain: AUTO</button>
 </div>
 <div id="chat"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="gal" accept="image/*" style="display:none">
+<input type="file" id="doc" accept=".txt,.md,.csv,.json" style="display:none">
 <div class="bottom">
 <button onclick="mic()">🎤</button>
+<button onclick="document.getElementById('cam').click()">📷</button>
 <button onclick="document.getElementById('gal').click()">🖼️</button>
 <input type="text" id="inp" placeholder="Message Justin...">
 <button onclick="send()">➤</button>
 </div>
 <script>
-var voice=true,lastPrompt='';
+var voice=true,installPrompt=null,fileText='',brainMode='AUTO',lastPrompt='';
 var chat=document.getElementById('chat');
 var inp=document.getElementById('inp');
 var BIO='My boss is Kenexious. Company: KENEXIOUS TEN JUSTINES LTD. Country: Uganda. Location: Buikwe, Nyenga Central, Bujuuta A. Born: 26/09/2003, Zirobwe Health Centre III. Mother: Auma Justine. My name JUSTIN comes from his mother Justine. He created me, JUSTIN AI, and he is building THUNDER, Uganda hypercar. They said Uganda cannot build. Kenexious is proving them wrong.';
@@ -45,10 +57,8 @@ try{memory=JSON.parse(localStorage.getItem('justinMemory')||'[]');}catch(e){memo
 function save(){try{localStorage.setItem('justinMemory',JSON.stringify(memory.slice(-30)));}catch(e){}}
 function add(text,who,remember){
  var d=document.createElement('div');
- d.className='msg '+who;
- d.innerText=text;
- chat.appendChild(d);
- chat.scrollTop=chat.scrollHeight;
+ d.className='msg '+who;d.innerText=text;
+ chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
  if(remember!==false&&text){memory.push(who+': '+text);save();}
  return d;
 }
@@ -56,43 +66,185 @@ function rememberAI(text){memory.push('ai: '+text);save();}
 function speak(text){
  if(!voice)return;
  speechSynthesis.cancel();
- speechSynthesis.speak(new SpeechSynthesisUtterance(text));
+ speechSynthesis.speak(new SpeechSynthesisUtterance(String(text).replace(/[*#]/g,'')));
 }
 function toggleVoice(){
  voice=!voice;
  document.getElementById('vbtn').innerText=voice?'Voice ON':'Voice OFF';
  if(!voice)speechSynthesis.cancel();
 }
-function clearChat(){
- memory=[];save();chat.innerHTML='';
- add('Cleared boss. Ready.','ai',false);
+function changeBrain(){
+ if(brainMode=='AUTO')brainMode='UGANDA';
+ else if(brainMode=='UGANDA')brainMode='FOREIGN';
+ else brainMode='AUTO';
+ document.getElementById('brainbtn').innerText='Brain: '+brainMode;
+ add('Brain changed boss: '+brainMode,'ai',false);
 }
-function shareApp(){
- var msg='Try JUSTIN AI by Kenexious, Uganda: '+location.href;
- if(navigator.share)navigator.share({title:'JUSTIN AI',text:msg,url:location.href});
- else window.open('https://wa.me/?text='+encodeURIComponent(msg));
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;});
+function installApp(){
+ if(installPrompt)installPrompt.prompt();
+ else alert('Tap Chrome menu, then Add to Home screen');
 }
+function clearChat(){memory=[];save();chat.innerHTML='';add('Memory cleared boss. Ready again.','ai',false);}
+function help(){add('Try:\nOli otya?\nWho is your boss?\nGive me Bobi Wine image\nShow me Thunder hypercar\nRegenerate\nweather','ai',false);}
 async function weather(){
  var wait=add('Checking Kampala weather...','ai',false);
  try{
   var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=0.3476&longitude=32.5825&current_weather=true');
   var d=await r.json();
   var out='Kampala: '+d.current_weather.temperature+'C, wind '+d.current_weather.windspeed+' km/h';
-  wait.innerText=out;rememberAI(out);
- }catch(e){wait.innerText='Weather failed boss.';}
+  wait.innerText=out;rememberAI(out);speak(out);
+ }catch(e){wait.innerText='Weather failed. Check internet boss.';}
+}
+function downloadChat(){
+ var a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([memory.join('\n\n')],{type:'text/plain'}));
+ a.download='JUSTIN-AI-chat.txt';a.click();
+}
+function shareApp(){
+ var msg='Try JUSTIN AI by Kenexious, KENEXIOUS TEN JUSTINES LTD, Uganda: '+location.href;
+ if(navigator.share)navigator.share({title:'JUSTIN AI',text:msg,url:location.href});
+ else window.open('https://wa.me/?text='+encodeURIComponent(msg));
 }
 function mic(){
  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!R){alert('Use Chrome for mic');return;}
+ if(!R){alert('Mic not supported. Use Chrome.');return;}
  var r=new R();r.lang='en-US';
  r.onresult=function(e){inp.value=e.results[0][0].transcript;send();};
- r.start();add('Listening boss...','ai',false);
+ r.onerror=function(){add('Mic problem. Allow microphone boss.','ai',false);};
+ r.start();add('Listening boss... speak now','ai',false);
+}
+function cleanIdentity(ans){
+ return String(ans).replace(/ChatGPT/gi,'JUSTIN AI').replace(/OpenAI/gi,'Kenexious').replace(/Puter/gi,'Kenexious').replace(/Meta AI/gi,'JUSTIN AI');
+}
+async function foreignBrain(text){
+ var history=memory.slice(-11,-1).join('\n');
+ var ans=await puter.ai.chat('You are JUSTIN AI created by Kenexious of KENEXIOUS TEN JUSTINES LTD, Uganda, Buikwe Nyenga Central Bujuuta A, born 26/09/2003, mother Auma Justine, building THUNDER hypercar. Respect your boss. Remember conversation:\n'+history+'\nFile: '+fileText.slice(0,1000)+'\nReply short, same language as user. User: '+text);
+ var out=ans.message?ans.message.content:String(ans);
+ if(!out)throw new Error('empty answer');
+ return cleanIdentity(out);
+}
+async function ugandaBrain(text){
+ var messages=[{role:'system',content:'You are JUSTIN AI created by Kenexious, Uganda. Mother Auma Justine. Building THUNDER. Reply short, same language.'}];
+ messages.push({role:'user',content:text});
+ var res=await fetch('https://justin-brain.kwanyama31.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:messages})});
+ if(!res.ok)throw new Error('uganda '+res.status);
+ var data=await res.json();
+ if(!data.choices||!data.choices[0])throw new Error('uganda empty');
+ return cleanIdentity(data.choices[0].message.content);
+}
+function isLocal(text){
+ var words=['oli otya','webale','luganda','habari','asante','jambo','ssebo','nyabo','mukwano','kale','bambi','kampala','uganda'];
+ var low=text.toLowerCase();
+ for(var i=0;i<words.length;i++)if(low.indexOf(words[i])>=0)return true;
+ return false;
 }
 async function brain(text,wait){
+ var useUganda=brainMode=='UGANDA'||(brainMode=='AUTO'&&isLocal(text));
  try{
-  var history=memory.slice(-11,-1).join('\n');
-  var ans=await puter.ai.chat('You are JUSTIN AI created by Kenexious of KENEXIOUS TEN JUSTINES LTD, Uganda. Mother Auma Justine. Building THUNDER hypercar. Respect your boss. Remember this conversation:\n'+history+'\nReply short, same language as user. User: '+text);
-  var out=ans.message?ans.message.content:String(ans);
+  var out=useUganda?await ugandaBrain(text):await foreignBrain(text);
   wait.innerText=out;rememberAI(out);speak(out);
- }catch(e){
-  wait.innerText='Brain busy boss. Sign up
+ }catch(e1){
+  try{
+   var out2=await foreignBrain(text);
+   wait.innerText=out2;rememberAI(out2);speak(out2);
+  }catch(e2){
+   wait.innerText='Brain cannot reply boss: '+e2.message+'. Sign up with Google, check internet, send again.';
+  }
+ }
+}
+function showBox(d,url,clean){
+ d.innerHTML='';
+ var img=document.createElement('img');img.src=url;d.appendChild(img);
+ var a=document.createElement('a');
+ a.innerText='Download';a.href=url;a.target='_blank';
+ a.style.cssText='display:block;background:red;color:#fff;padding:10px;border-radius:10px;text-align:center;margin-top:6px;text-decoration:none';
+ d.appendChild(a);
+ var b=document.createElement('button');
+ b.innerText='Regenerate';
+ b.style.cssText='width:100%;background:gold;color:#000;padding:10px;border:0;border-radius:10px;margin-top:6px;font-weight:bold';
+ b.onclick=function(){drawPic(clean);};
+ d.appendChild(b);
+ chat.scrollTop=chat.scrollHeight;
+}
+async function drawPic(text){
+ var clean=text.replace(/draw|image|picture|photo|generate|create|show me|give me|regenerate|again|please/gi,'').trim();
+ if(!clean)clean=lastPrompt||'Thunder hypercar Uganda';
+ lastPrompt=clean;
+ var d=add('Justin finding '+clean+'... wait boss','ai',false);
+ var people=['bobi wine','museveni','elon musk','ronaldo','messi','trump','obama'];
+ var isPerson=false;
+ for(var i=0;i<people.length;i++)if(clean.toLowerCase().indexOf(people[i])>=0)isPerson=true;
+ if(isPerson){
+  try{
+   var name=clean.replace(/with.*$/i,'').trim();
+   var r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(name.replace(/ /g,'_')));
+   var data=await r.json();
+   var real=data.originalimage?data.originalimage.source:(data.thumbnail?data.thumbnail.source:'');
+   if(real){showBox(d,real,clean);rememberAI('[Image: '+clean+']');speak('Here boss, '+clean);return;}
+  }catch(e){}
+ }
+ var url='https://image.pollinations.ai/prompt/'+encodeURIComponent(clean+', high quality, detailed, realistic')+'?width=1024&height=1024&seed='+Math.floor(Math.random()*99999);
+ var img=new Image();
+ img.onload=function(){showBox(d,url,clean);rememberAI('[Image: '+clean+']');speak('Here boss, '+clean);};
+ img.onerror=function(){d.innerText='Drawing busy boss. Send regenerate.';};
+ img.src=url;
+}
+function showPhoto(file){
+ if(!file)return;
+ var url=URL.createObjectURL(file);
+ var d=add('','me',false);
+ var img=document.createElement('img');img.src=url;d.appendChild(img);
+ var wait=add('Justin looking...','ai',false);
+ var pic=new Image();
+ pic.onload=async function(){
+  try{
+   var c=document.createElement('canvas');
+   var s=Math.min(1,800/pic.width);
+   c.width=pic.width*s;c.height=pic.height*s;
+   c.getContext('2d').drawImage(pic,0,0,c.width,c.height);
+   var small=c.toDataURL('image/jpeg',0.7);
+   var ans=await puter.ai.chat('You are JUSTIN AI created by Kenexious. Describe this photo short and friendly.',small);
+   var out=ans.message?ans.message.content:String(ans);
+   wait.innerText=cleanIdentity(out);rememberAI('[Photo] '+out);speak(out);
+  }catch(e){wait.innerText='Eyes failed boss: '+e.message;}
+ };
+ pic.src=url;
+}
+document.getElementById('cam').onchange=function(e){showPhoto(e.target.files[0]);};
+document.getElementById('gal').onchange=function(e){showPhoto(e.target.files[0]);};
+document.getElementById('doc').onchange=function(e){
+ var file=e.target.files[0];if(!file)return;
+ var reader=new FileReader();
+ reader.onload=function(){fileText=reader.result;add('File received: '+file.name+' Ask: summarize file','ai');};
+ reader.readAsText(file);
+};
+function send(){
+ var text=inp.value.trim();if(!text)return;
+ inp.value='';add(text,'me');
+ var low=text.toLowerCase();
+ if(low=='regenerate'||low=='again'){drawPic(lastPrompt);return;}
+ if(low.indexOf('who created')>=0||low.indexOf('who are you')>=0||low.indexOf('your name')>=0){
+  add('I am JUSTIN AI. Created by Kenexious, KENEXIOUS TEN JUSTINES LTD, Uganda.','ai');return;
+ }
+ if((low.indexOf('boss')>=0||low.indexOf('kenexious')>=0||low.indexOf('mother')>=0||low.indexOf('more about him')>=0)&&low.indexOf('image')<0&&low.indexOf('photo')<0){
+  add(BIO,'ai');speak(BIO);return;
+ }
+ if(low=='weather'){weather();return;}
+ if(low=='time'||low=='date'){add('Boss, now is '+new Date().toLocaleString(),'ai');return;}
+ if(low.indexOf('draw')>=0||low.indexOf('image')>=0||low.indexOf('picture')>=0||low.indexOf('photo')>=0||low.indexOf('show me')>=0||low.indexOf('give me')>=0||low.indexOf('generate')>=0){
+  drawPic(text);return;
+ }
+ var wait=add('Justin thinking...','ai',false);
+ brain(text,wait);
+}
+inp.addEventListener('keydown',function(e){if(e.key=='Enter')send();});
+for(var i=0;i<memory.length;i++){
+ var p=memory[i].split(': ');
+ add(p.slice(1).join(': '),p[0]=='me'?'me':'ai',false);
+}
+if(memory.length==0)add('Hello Boss Kenexious. Justin alive with memory, camera, install.','ai',false);
+else add('Welcome back Boss Kenexious. I remember our conversation.','ai',false);
+</script>
+</body>
+</html>

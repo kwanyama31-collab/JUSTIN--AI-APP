@@ -9,122 +9,90 @@ body{margin:0;background:#000;color:#fff;font-family:Arial}
 h1{background:red;text-align:center;padding:12px;margin:0}
 .bar{display:flex;gap:6px;padding:7px}
 .bar button{flex:1;background:red;color:#fff;border:0;padding:10px 2px;border-radius:25px;font-weight:bold;font-size:12px}
-#chat{height:46vh;overflow:auto;padding:12px}
-.msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
+#chat{height:55vh;overflow:auto;padding:12px}
+.msg{padding:12px;margin:8px 0;border-radius:16px;max-width:85%;line-height:1.4;white-space:pre-wrap;word-wrap:break-word}
 .me{background:red;margin-left:auto}
 .ai{background:#222}
 img{max-width:100%;border-radius:12px}
 .bottom{display:flex;gap:5px;padding:8px;position:fixed;bottom:0;left:0;right:0;background:#000}
-.bottom button{background:red;color:#fff;border:0;width:46px;height:52px;border-radius:50%;font-size:17px;flex-shrink:0}
-input[type=text]{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16px;min-width:0}
+.bottom button{background:red;color:#fff;border:0;width:46px;height:52px;border-radius:50%;font-size:17px}
+input{flex:1;border-radius:25px;border:0;padding:0 12px;font-size:16px;min-width:0}
 </style>
 </head>
 <body>
-<h1>🔴 JUSTIN AI</h1>
+<h1>JUSTIN AI</h1>
 <div class="bar">
-<button onclick="toggleVoice()" id="vbtn">🔊 Voice ON</button>
-<button onclick="installApp()">📱 Install</button>
-<button onclick="clearChat()">🗑️ Clear</button>
-<button onclick="weather()">🌦️ Weather</button>
-</div>
-<div class="bar">
-<button onclick="document.getElementById('doc').click()">📄 File</button>
-<button onclick="downloadChat()">⬇️ Save Chat</button>
-<button onclick="shareApp()">📤 Share Link</button>
-<button onclick="help()">❓ Help</button>
-</div>
-<div class="bar">
-<button onclick="changeBrain()" id="brainbtn">🧠 Brain: AUTO 🤖</button>
+<button onclick="toggleVoice()" id="vbtn">Voice ON</button>
+<button onclick="clearChat()">Clear</button>
+<button onclick="weather()">Weather</button>
+<button onclick="shareApp()">Share</button>
 </div>
 <div id="chat"></div>
-<input type="file" id="cam" accept="image/*" capture="environment" style="display:none">
 <input type="file" id="gal" accept="image/*" style="display:none">
-<input type="file" id="doc" accept=".txt,.md,.csv,.json" style="display:none">
 <div class="bottom">
 <button onclick="mic()">🎤</button>
-<button onclick="document.getElementById('cam').click()">📷</button>
 <button onclick="document.getElementById('gal').click()">🖼️</button>
 <input type="text" id="inp" placeholder="Message Justin...">
 <button onclick="send()">➤</button>
 </div>
 <script>
-var voice=true,installPrompt=null,fileText='',brainMode='AUTO',lastImagePrompt='';
-var chat=document.getElementById('chat'),inp=document.getElementById('inp');
+var voice=true,lastPrompt='';
+var chat=document.getElementById('chat');
+var inp=document.getElementById('inp');
+var BIO='My boss is Kenexious. Company: KENEXIOUS TEN JUSTINES LTD. Country: Uganda. Location: Buikwe, Nyenga Central, Bujuuta A. Born: 26/09/2003, Zirobwe Health Centre III. Mother: Auma Justine. My name JUSTIN comes from his mother Justine. He created me, JUSTIN AI, and he is building THUNDER, Uganda hypercar. They said Uganda cannot build. Kenexious is proving them wrong.';
 var memory=[];
 try{memory=JSON.parse(localStorage.getItem('justinMemory')||'[]');}catch(e){memory=[];}
 function save(){try{localStorage.setItem('justinMemory',JSON.stringify(memory.slice(-30)));}catch(e){}}
 function add(text,who,remember){
- var d=document.createElement('div');d.className='msg '+who;d.innerText=text;
- chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
- if(remember!==false&&text){memory.push({t:text,w:who});save();}
+ var d=document.createElement('div');
+ d.className='msg '+who;
+ d.innerText=text;
+ chat.appendChild(d);
+ chat.scrollTop=chat.scrollHeight;
+ if(remember!==false&&text){memory.push(who+': '+text);save();}
  return d;
 }
+function rememberAI(text){memory.push('ai: '+text);save();}
 function speak(text){
  if(!voice)return;
- var u=new SpeechSynthesisUtterance(text.replace(/[*#]/g,''));
- u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u);
+ speechSynthesis.cancel();
+ speechSynthesis.speak(new SpeechSynthesisUtterance(text));
 }
 function toggleVoice(){
  voice=!voice;
- document.getElementById('vbtn').innerText=voice?'🔊 Voice ON':'🔇 Voice OFF';
+ document.getElementById('vbtn').innerText=voice?'Voice ON':'Voice OFF';
  if(!voice)speechSynthesis.cancel();
 }
-function changeBrain(){
- if(brainMode=='AUTO')brainMode='UGANDA';
- else if(brainMode=='UGANDA')brainMode='FOREIGN';
- else brainMode='AUTO';
- var label=brainMode=='AUTO'?'🧠 Brain: AUTO 🤖':brainMode=='UGANDA'?'🧠 Brain: UGANDA 🇺🇬':'🧠 Brain: FOREIGN 🌍';
- document.getElementById('brainbtn').innerText=label;
- add('Brain changed boss: '+label,'ai',false);
-}
-window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();installPrompt=e;});
-function installApp(){
- if(installPrompt)installPrompt.prompt();
- else alert('Tap Chrome menu ⋮ then Add to Home screen');
-}
-function clearChat(){memory=[];save();chat.innerHTML='';add('Memory cleared boss. Ready again.','ai');}
-function help(){
- add('Try:\nOli otya?\nWho is your boss?\nGive me Bobi Wine image\nShow me Thunder hypercar\nRegenerate\nweather','ai');
-}
-async function weather(){
- var wait=add('Checking Kampala weather... 🌦️','ai',false);
- try{
-  var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=0.3476&longitude=32.5825&current_weather=true');
-  var d=await r.json();
-  var ans='Kampala now: '+d.current_weather.temperature+'°C, wind '+d.current_weather.windspeed+' km/h 🌦️';
-  wait.innerText=ans;memory.push({t:ans,w:'ai'});save();speak(ans);
- }catch(e){wait.innerText='Weather failed. Check internet boss.';}
-}
-function downloadChat(){
- var text='';
- for(var i=0;i<memory.length;i++)text+=memory[i].w+': '+memory[i].t+'\n\n';
- var a=document.createElement('a');
- a.href=URL.createObjectURL(new Blob([text],{type:'text/plain'}));
- a.download='JUSTIN-AI-chat.txt';a.click();
+function clearChat(){
+ memory=[];save();chat.innerHTML='';
+ add('Cleared boss. Ready.','ai',false);
 }
 function shareApp(){
- var msg='🔴 Try JUSTIN AI, made by Kenexious 👑\nKENEXIOUS TEN JUSTINES LTD, Uganda 🇺🇬\nChat Luganda, draw, voice, camera:\n'+location.href;
+ var msg='Try JUSTIN AI by Kenexious, Uganda: '+location.href;
  if(navigator.share)navigator.share({title:'JUSTIN AI',text:msg,url:location.href});
  else window.open('https://wa.me/?text='+encodeURIComponent(msg));
 }
+async function weather(){
+ var wait=add('Checking Kampala weather...','ai',false);
+ try{
+  var r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=0.3476&longitude=32.5825&current_weather=true');
+  var d=await r.json();
+  var out='Kampala: '+d.current_weather.temperature+'C, wind '+d.current_weather.windspeed+' km/h';
+  wait.innerText=out;rememberAI(out);
+ }catch(e){wait.innerText='Weather failed boss.';}
+}
 function mic(){
  var R=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(!R){alert('Mic not supported. Use Chrome.');return;}
+ if(!R){alert('Use Chrome for mic');return;}
  var r=new R();r.lang='en-US';
  r.onresult=function(e){inp.value=e.results[0][0].transcript;send();};
- r.onerror=function(){add('Mic problem. Allow microphone boss.','ai',false);};
- r.start();add('Listening boss... speak now 🎤','ai',false);
+ r.start();add('Listening boss...','ai',false);
 }
-function cleanIdentity(ans){
- return String(ans).replace(/Nemotron/gi,'JUSTIN AI').replace(/NVIDIA/gi,'Kenexious')
- .replace(/Meta AI/gi,'JUSTIN AI').replace(/OpenAI/gi,'Kenexious')
- .replace(/ChatGPT/gi,'JUSTIN AI').replace(/Puter/gi,'Kenexious')
- .replace(/Sunflower/gi,'JUSTIN AI').replace(/Sunbird AI/gi,'Kenexious');
-}
-var BOSS_BIO='My boss is Kenexious 👑\n\nCompany: KENEXIOUS TEN JUSTINES LTD\nCountry: Uganda 🇺�🇬\nLocation: Buikwe, Nyenga Central, Bujuuta A\nBorn: 26/09/2003, Zirobwe Health Centre III\nMother: Auma Justine ❤️\n\nMy name JUSTIN comes from his mother Justine.\nHe created me, JUSTIN AI 🔴, and he is building THUNDER, Uganda hypercar 🔥\n\nThey said Uganda cannot build. Kenexious is proving them wrong 💪';
-async function foreignBrain(messages){
- var last=messages[messages.length-1].content;
- var history='';
- for(var i=0;i<messages.length-1;i++)history+=messages[i].role+': '+messages[i].content+'\n';
- var ans=await puter.ai.chat(
-  'You are JUSTIN AI. Your boss and creator is Kenexious, KENEXIOUS TEN JUSTINES LTD, Uganda, Buikwe Nyenga Central Bujuuta A, born 
+async function brain(text,wait){
+ try{
+  var history=memory.slice(-11,-1).join('\n');
+  var ans=await puter.ai.chat('You are JUSTIN AI created by Kenexious of KENEXIOUS TEN JUSTINES LTD, Uganda. Mother Auma Justine. Building THUNDER hypercar. Respect your boss. Remember this conversation:\n'+history+'\nReply short, same language as user. User: '+text);
+  var out=ans.message?ans.message.content:String(ans);
+  wait.innerText=out;rememberAI(out);speak(out);
+ }catch(e){
+  wait.innerText='Brain busy boss. Sign up

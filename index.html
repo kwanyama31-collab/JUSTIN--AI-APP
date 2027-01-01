@@ -3,6 +3,7 @@
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>JUSTIN AI</title>
+<script src="https://js.puter.com/v2/"></script>
 <style>
 body{margin:0;background:#000;color:#fff;font-family:Arial}
 h1{background:red;text-align:center;padding:12px;margin:0}
@@ -115,19 +116,21 @@ function mic(){
  r.start();add('Listening boss... speak now 🎤','ai',false);
 }
 function cleanIdentity(ans){
- return ans.replace(/Nemotron/gi,'JUSTIN AI').replace(/NVIDIA/gi,'Boss Justin')
+ return String(ans).replace(/Nemotron/gi,'JUSTIN AI').replace(/NVIDIA/gi,'Boss Justin')
  .replace(/Meta AI/gi,'JUSTIN AI').replace(/OpenAI/gi,'Boss Justin')
+ .replace(/ChatGPT/gi,'JUSTIN AI').replace(/Puter/gi,'Boss Justin')
  .replace(/Sunflower/gi,'JUSTIN AI').replace(/Sunbird AI/gi,'Boss Justin');
 }
 async function foreignBrain(messages){
  var last=messages[messages.length-1].content;
- var prompt='You are JUSTIN AI created by Boss Justin in Uganda. Reply short, same language as user. File: '+fileText.slice(0,1000)+' User: '+last;
- var url='https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai';
- var res=await fetch(url);
- if(!res.ok)throw new Error('foreign '+res.status);
- var ans=await res.text();
- if(!ans||ans.length<2)throw new Error('empty');
- return cleanIdentity(ans);
+ var history='';
+ for(var i=0;i<messages.length-1;i++)history+=messages[i].role+': '+messages[i].content+'\n';
+ var ans=await puter.ai.chat(
+  'You are JUSTIN AI created by Boss Justin in Uganda. NEVER say Puter, OpenAI or ChatGPT. Reply short, same language as user.\n'+history+'\nUser: '+last
+ );
+ var text=ans.message?ans.message.content:ans.toString();
+ if(!text)throw new Error('puter empty');
+ return cleanIdentity(text);
 }
 async function ugandaBrain(messages){
  var res=await fetch('https://justin-brain.kwanyama31.workers.dev',{
@@ -159,16 +162,10 @@ function showPhoto(file){
    canvas.width=pic.width*scale;canvas.height=pic.height*scale;
    canvas.getContext('2d').drawImage(pic,0,0,canvas.width,canvas.height);
    var small=canvas.toDataURL('image/jpeg',0.7);
-   var res=await fetch('https://text.pollinations.ai/openai',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({model:'openai',messages:[{role:'user',content:[
-     {type:'text',text:'You are JUSTIN AI created by Boss Justin. Describe this photo short and friendly.'},
-     {type:'image_url',image_url:{url:small}}
-    ]}]})
-   });
-   var data=await res.json();
-   var ans=cleanIdentity(data.choices[0].message.content);
-   wait.innerText=ans;memory.push({t:'[Photo] '+ans,w:'ai'});save();speak(ans);
+   var ans=await puter.ai.chat('You are JUSTIN AI created by Boss Justin. Describe this photo short and friendly.',small);
+   var text=ans.message?ans.message.content:ans.toString();
+   text=cleanIdentity(text);
+   wait.innerText=text;memory.push({t:'[Photo] '+text,w:'ai'});save();speak(text);
   }catch(e){wait.innerText='My eyes failed boss. Try photo again.';}
  };
  pic.src=url;
@@ -183,7 +180,7 @@ document.getElementById('doc').onchange=function(e){
 };
 async function askAI(text,wait){
  if(!navigator.onLine){wait.innerText='No internet boss 📵 Turn data/WiFi ON.';return;}
- var messages=[{role:'system',content:'You are JUSTIN AI. Created by Boss Justin in Uganda. NEVER say Nemotron, NVIDIA, Meta, OpenAI, Sunflower or Sunbird. Your name is only JUSTIN AI. Reply in same language as user. Short, helpful, fun. File: '+fileText.slice(0,2500)}];
+ var messages=[{role:'system',content:'You are JUSTIN AI. Created by Boss Justin in Uganda. Reply in same language as user. Short, helpful, fun. File: '+fileText.slice(0,2500)}];
  var start=Math.max(0,memory.length-8);
  for(var i=start;i<memory.length-1;i++)messages.push({role:memory[i].w=='me'?'user':'assistant',content:memory[i].t});
  messages.push({role:'user',content:text});
@@ -194,10 +191,10 @@ async function askAI(text,wait){
   memory.push({t:ans,w:'ai'});save();speak(ans);
  }catch(e){
   try{
-   var ans2=useUganda?await foreignBrain(messages):await ugandaBrain(messages);
-   wait.innerText=ans2+(useUganda?' 🌍':' 🇺🇬');
+   var ans2=await foreignBrain(messages);
+   wait.innerText=ans2+' 🌍';
    memory.push({t:ans2,w:'ai'});save();speak(ans2);
-  }catch(e2){wait.innerText='Both brains busy boss 🧠 '+e.message+' / '+e2.message+' Wait 10 seconds, send again.';}
+  }catch(e2){wait.innerText='Brain busy boss 🧠 '+e2.message+' Wait 10 seconds, send again.';}
  }
 }
 function drawPic(text){
@@ -254,7 +251,7 @@ async function send(){
  askAI(text,wait3);
 }
 inp.addEventListener('keydown',function(e){if(e.key=='Enter')send();});
-add('Hello Boss Justin 👑 Hybrid brain ready 🇺🇬🌍 Ask me in Luganda: Oli otya?','ai',false);
+add('Hello Boss Justin 👑 New brain ready 🌍 Ask me: Hello','ai',false);
 </script>
 </body>
 </html>
